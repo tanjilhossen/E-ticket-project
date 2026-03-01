@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ticket - E-Ticketing BD</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <style>
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+            body {
+                background: white !important;
+            }
+            .ticket-container {
+                box-shadow: none !important;
+                border: 2px solid #4f46e5;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="navbar no-print">
+    <h2>E-Ticketing BD</h2>
+    <div>
+        <a href="/pages/dashboard.html">Dashboard</a>
+        <a href="/pages/my-bookings.html">My Bookings</a>
+        <a href="#" onclick="logout()">Logout</a>
+    </div>
+</div>
+
+<div class="container">
+    <div class="ticket-container" id="ticket">
+        <div class="ticket-header">
+            <h2>🚌 E-Ticket</h2>
+            <p>E-Ticketing BD</p>
+        </div>
+        
+        <div class="ticket-body" id="ticket-content">
+            <p style="text-align: center; color: var(--gray);">Loading ticket...</p>
+        </div>
+        
+        <div class="ticket-footer">
+            <p style="color: var(--gray); font-size: 0.85rem;">
+                This is a computer-generated ticket. No signature required.
+            </p>
+        </div>
+    </div>
+
+    <div class="text-center no-print" style="margin-top: 2rem;">
+        <button onclick="printTicket()" class="btn btn-primary">🖨️ Print Ticket</button>
+        <a href="/pages/my-bookings.html">
+            <button class="btn btn-secondary" style="margin-left: 10px;">← Back to Bookings</button>
+        </a>
+    </div>
+</div>
+
+<script>
+const params = new URLSearchParams(window.location.search);
+const id = params.get("id");
+
+if(!id){
+    document.getElementById("ticket-content").innerHTML = `
+        <p style="text-align: center; color: var(--danger);">Invalid ticket ID</p>
+    `;
+}
+
+fetch("/api/bookings")
+.then(res => res.json())
+.then(data => {
+    const booking = data.find(b => b.id == id);
+
+    if(!booking){
+        document.getElementById("ticket-content").innerHTML = `
+            <p style="text-align: center; color: var(--danger);">Ticket not found</p>
+        `;
+        return;
+    }
+
+    // Determine status badge
+    let statusClass = "badge-warning";
+    if(booking.payment_status === 'Verified' || booking.payment_status === 'Confirmed'){
+        statusClass = "badge-success";
+    } else if(booking.payment_status === 'Cancelled'){
+        statusClass = "badge-danger";
+    }
+
+    document.getElementById("ticket-content").innerHTML = `
+        <div class="ticket-row">
+            <span class="ticket-label">Booking ID</span>
+            <span class="ticket-value">#${booking.id}</span>
+        </div>
+        <div class="ticket-row">
+            <span class="ticket-label">Passenger Name</span>
+            <span class="ticket-value">${booking.passenger_name}</span>
+        </div>
+        <div class="ticket-row">
+            <span class="ticket-label">Route ID</span>
+            <span class="ticket-value">Route #${booking.route_id}</span>
+        </div>
+        <div class="ticket-row">
+            <span class="ticket-label">Seat Number</span>
+            <span class="ticket-value">${booking.seat_no}</span>
+        </div>
+        <div class="ticket-row">
+            <span class="ticket-label">Payment Method</span>
+            <span class="ticket-value">${booking.payment_method}</span>
+        </div>
+        <div class="ticket-row">
+            <span class="ticket-label">Transaction ID</span>
+            <span class="ticket-value">${booking.transaction_id || 'N/A'}</span>
+        </div>
+        <div class="ticket-row">
+            <span class="ticket-label">Status</span>
+            <span class="badge ${statusClass}">${booking.payment_status}</span>
+        </div>
+        <div class="ticket-row">
+            <span class="ticket-label">Booking Date</span>
+            <span class="ticket-value">${new Date().toLocaleDateString()}</span>
+        </div>
+    `;
+})
+.catch(err => {
+    console.error("Error loading ticket:", err);
+    document.getElementById("ticket-content").innerHTML = `
+        <p style="text-align: center; color: var(--danger);">Error loading ticket</p>
+    `;
+});
+
+function printTicket(){
+    window.print();
+}
+
+function logout(){
+    localStorage.removeItem("user");
+    window.location.href = "login.html";
+}
+</script>
+
+</body>
+</html>

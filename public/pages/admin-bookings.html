@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Route Bookings - E-Ticketing BD Admin</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <style>
+        .route-card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .route-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #f3f4f6;
+            padding-bottom: 15px;
+            margin-bottom: 15px;
+        }
+        .route-info h3 {
+            margin: 0;
+            color: var(--primary);
+        }
+        .route-info p {
+            margin: 5px 0 0;
+            color: var(--gray);
+        }
+        .seat-stats {
+            display: flex;
+            gap: 20px;
+        }
+        .stat {
+            text-align: center;
+            padding: 10px 20px;
+            border-radius: 8px;
+        }
+        .stat.total { background: #e0e7ff; }
+        .stat.available { background: #d1fae5; }
+        .stat.booked { background: #fee2e2; }
+        .stat-number {
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+        .stat-label {
+            font-size: 0.8rem;
+            color: var(--gray);
+        }
+        .booking-list {
+            margin-top: 15px;
+        }
+        .booking-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px;
+            background: #f9fafb;
+            border-radius: 8px;
+            margin-bottom: 8px;
+        }
+        .booking-item:last-child {
+            margin-bottom: 0;
+        }
+        .seat-badge {
+            background: var(--primary);
+            color: white;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-weight: bold;
+        }
+        .status-badge {
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+        }
+        .status-verified { background: #d1fae5; color: #065f46; }
+        .status-pending { background: #fef3c7; color: #92400e; }
+        .empty-route {
+            text-align: center;
+            padding: 40px;
+            color: var(--gray);
+        }
+    </style>
+</head>
+<body>
+
+<div class="navbar">
+    <h2>E-Ticketing BD - Admin Panel</h2>
+    <div>
+        <a href="/pages/admin-dashboard.html">Dashboard</a>
+        <a href="/pages/admin-login.html" onclick="logout()">Logout</a>
+    </div>
+</div>
+
+<div class="container">
+    <h1 class="page-title">📊 Route-wise Bookings</h1>
+
+    <!-- Filter -->
+    <div class="card mb-2">
+        <div style="display: flex; gap: 15px; align-items: center; flex-wrap: wrap;">
+            <div class="form-group" style="margin: 0;">
+                <label>Filter by Route:</label>
+                <select id="routeFilter" onchange="filterRoutes()">
+                    <option value="all">All Routes</option>
+                </select>
+            </div>
+            <button onclick="loadAllRoutes()" class="btn btn-primary">Refresh All</button>
+        </div>
+    </div>
+
+    <!-- Routes Container -->
+    <div id="routesContainer">
+        <div class="empty-route">Loading routes...</div>
+    </div>
+</div>
+
+<script>
+// Check admin login
+const admin = localStorage.getItem("admin");
+if (!admin) {
+    window.location.href = "/pages/admin-login.html";
+}
+
+// Load all routes with booking details
+window.onload = function() {
+    loadAllRoutes();
+};
+
+function loadAllRoutes() {
+    // First get all routes
+    fetch("/api/admin/routes")
+    .then(res => res.json())
+    .then(routes => {
+        if (routes.message || routes.length === 0) {
+            document.getElementById("routesContainer").innerHTML = '<div class="empty-route">No routes found</div>';
+            return;
+        }
+
+        // Populate filter dropdown
+        const filter = document.getElementById("routeFilter");
+        filter.innerHTML = '<option value="all">All Routes</option>';
+        routes.forEach(r => {
+            filter.innerHTML += `<option value="${r.id}">${r.bus_name} - ${r.from_city} → ${r.to_city}</option>`;
+        });
+
+        // Load bookings for all routes
+        return fetch("/api/bookings");
+    })
+    .then(res => res.json())
+    .then(bookings => {
+        return fetch("/api/admin/routes");
+    })
+    .then(res => res.json())
+    .then(routes => {
+        return fetch("/api/bookings").then(b => b.json()).then(bookings => ({routes, bookings}));
+    })
+    .then(data => {
+        const { routes, bookings } = data;
+        displayRoutes(routes, bookings);
+    })
+    .catch(err => {
+        console.error(err);
+        document.getElementById("routesContainer").innerHTML = '<div class="empty-route">Error loading data</div>';
+    });
+}
+
+function displayRoutes(routes, bookings) {
+    let html = '';
+    
+    routes.forEach(route => {
+        // Get bookings for this route
+        const routeBookings = bookings.filter(b => b.route_id == route.id);
+        const bookedSeats = routeBookings.map(b => b.seat_no).filter(s => s);
+        
+        // Calculate seat stats
+        const totalSeats = 40;
+        const bookedCount = bookedSeats.length;
+        const availableCount = totalSeats - bookedCount;
+        
+        // Route header
+        html += `
+        <div class="route-card">
+            <div class="route-header">
+                <div class="route-info">
+                    <h3>${route.bus_name}</h3>
+                    <p>📍 ${route.from_city} ➝ ${route.to_city}</p>
+                    <p>⏰ Departure: ${route.departure_time} | 💰 Price: ৳${route.price}</p>
+                </div>
+                <div class="seat-stats">
+                    <div class="stat total">
+                        <div class="stat-number">${totalSeats}</div>
+                        <div class="stat-label">Total</div>
+                    </div>
+                    <div class="stat available">
+                        <div class="stat-number" style="color: #059669;">${availableCount}</div>
+                        <div class="stat-label">Available</div>
+                    </div>
+                    <div class="stat booked">
+                        <div class="stat-number" style="color: #dc2626;">${bookedCount}</div>
+                        <div class="stat-label">Booked</div>
+                    </div>
+                </div>
+            </div>
+        `;
+        
+        // Booking list
+        if (routeBookings.length > 0) {
+            html += '<div class="booking-list"><h4>Booked Passengers:</h4>';
+            routeBookings.forEach(booking => {
+                const statusClass = booking.payment_status === 'Verified' ? 'status-verified' : 'status-pending';
+                html += `
+                <div class="booking-item">
+                    <div>
+                        <strong>${booking.passenger_name}</strong>
+                        <span class="seat-badge">${booking.seat_no}</span>
+                    </div>
+                    <div>
+                        <span class="status-badge ${statusClass}">${booking.payment_status}</span>
+                        <span style="margin-left: 10px; color: var(--gray); font-size: 0.85rem;">
+                            ${booking.payment_method} | ${booking.transaction_id || 'N/A'}
+                        </span>
+                    </div>
+                </div>`;
+            });
+            html += '</div>';
+        } else {
+            html += '<div class="empty-route">No bookings yet for this route</div>';
+        }
+        
+        html += '</div>';
+    });
+    
+    document.getElementById("routesContainer").innerHTML = html;
+}
+
+function filterRoutes() {
+    const filter = document.getElementById("routeFilter").value;
+    const cards = document.querySelectorAll('.route-card');
+    
+    cards.forEach(card => {
+        if (filter === 'all') {
+            card.style.display = 'block';
+        } else {
+            // Get route ID from the card
+            const routeId = card.dataset.routeId;
+            card.style.display = routeId === filter ? 'block' : 'none';
+        }
+    });
+}
+
+function logout(){
+    localStorage.removeItem("admin");
+    window.location.href = "/pages/admin-login.html";
+}
+</script>
+
+</body>
+</html>

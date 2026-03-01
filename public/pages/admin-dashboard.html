@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - E-Ticketing BD</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+<div class="navbar">
+    <h2>E-Ticketing BD - Admin Panel</h2>
+    <div>
+        <a href="/pages/admin-dashboard.html">Dashboard</a>
+        <a href="/pages/admin-bookings.html">Route Bookings</a>
+        <a href="/pages/home.html">Home</a>
+        <a href="#" onclick="logout()">Logout</a>
+    </div>
+</div>
+
+<div class="container">
+    <!-- Admin Welcome -->
+    <div class="welcome-banner">
+        <h2>Admin Dashboard</h2>
+        <p>Manage all bookings, routes and verify tickets</p>
+    </div>
+
+    <!-- Add New Bus Section -->
+    <div class="card mt-2">
+        <h3>🚌 Add New Bus Route</h3>
+        <div style="margin-top: 1rem;">
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 15px;">
+                <div class="form-group">
+                    <label>Bus Name *</label>
+                    <input type="text" id="busName" placeholder="e.g., Green Line">
+                </div>
+                <div class="form-group">
+                    <label>From City *</label>
+                    <select id="fromCity">
+                        <option value="">Select</option>
+                        <option value="Dhaka">Dhaka</option>
+                        <option value="Chittagong">Chittagong</option>
+                        <option value="Sylhet">Sylhet</option>
+                        <option value="Rajshahi">Rajshahi</option>
+                        <option value="Khulna">Khulna</option>
+                        <option value="Barisal">Barisal</option>
+                        <option value="Rangpur">Rangpur</option>
+                        <option value="Cox's Bazar">Cox's Bazar</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>To City *</label>
+                    <select id="toCity">
+                        <option value="">Select</option>
+                        <option value="Chittagong">Chittagong</option>
+                        <option value="Dhaka">Dhaka</option>
+                        <option value="Sylhet">Sylhet</option>
+                        <option value="Rajshahi">Rajshahi</option>
+                        <option value="Khulna">Khulna</option>
+                        <option value="Barisal">Barisal</option>
+                        <option value="Rangpur">Rangpur</option>
+                        <option value="Cox's Bazar">Cox's Bazar</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Departure Time *</label>
+                    <input type="time" id="departureTime">
+                </div>
+                <div class="form-group">
+                    <label>Price (৳) *</label>
+                    <input type="number" id="price" placeholder="800">
+                </div>
+            </div>
+            <div style="margin-top: 15px;">
+                <button onclick="addBus()" class="btn btn-primary">Add Bus Route</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="card-grid mt-2">
+        <div class="card" style="text-align: center;">
+            <h3 style="font-size: 2rem; color: var(--primary);" id="total-bookings">0</h3>
+            <p style="color: var(--gray);">Total Bookings</p>
+        </div>
+        <div class="card" style="text-align: center;">
+            <h3 style="font-size: 2rem; color: var(--warning);" id="pending-bookings">0</h3>
+            <p style="color: var(--gray);">Pending</p>
+        </div>
+        <div class="card" style="text-align: center;">
+            <h3 style="font-size: 2rem; color: var(--secondary);" id="verified-bookings">0</h3>
+            <p style="color: var(--gray);">Verified</p>
+        </div>
+        <div class="card" style="text-align: center;">
+            <h3 style="font-size: 2rem; color: var(--primary);" id="total-routes">0</h3>
+            <p style="color: var(--gray);">Total Routes</p>
+        </div>
+    </div>
+
+    <!-- Routes Table -->
+    <div class="card mt-2">
+        <h3>🚌 All Bus Routes</h3>
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Bus Name</th>
+                        <th>Route</th>
+                        <th>Time</th>
+                        <th>Price</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody id="routes-table">
+                    <tr>
+                        <td colspan="6" style="text-align: center; color: var(--gray); padding: 40px;">
+                            Loading routes...
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Bookings Table -->
+    <div class="card mt-2">
+        <h3>🎫 All Bookings</h3>
+        <div style="margin-top: 1rem;">
+            <button onclick="loadBookings()" class="btn btn-primary">Refresh Bookings</button>
+        </div>
+        <div class="table-container mt-1">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>User ID</th>
+                        <th>Route</th>
+                        <th>Passenger</th>
+                        <th>Seat</th>
+                        <th>Payment</th>
+                        <th>Transaction</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody id="table">
+                    <tr>
+                        <td colspan="9" style="text-align: center; color: var(--gray); padding: 40px;">
+                            Click "Refresh Bookings" to load
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+// Check admin login
+const admin = localStorage.getItem("admin");
+if (!admin) {
+    window.location.href = "/pages/admin-login.html";
+}
+
+// Load data on page load
+window.onload = function() {
+    loadBookings();
+    loadRoutes();
+};
+
+// Add new bus route
+function addBus() {
+    const bus_name = document.getElementById("busName").value.trim();
+    const from_city = document.getElementById("fromCity").value;
+    const to_city = document.getElementById("toCity").value;
+    const departure_time = document.getElementById("departureTime").value;
+    const price = document.getElementById("price").value;
+
+    if (!bus_name || !from_city || !to_city || !departure_time || !price) {
+        alert("Please fill in all required fields!");
+        return;
+    }
+
+    if (from_city === to_city) {
+        alert("From and To cities cannot be the same!");
+        return;
+    }
+
+    const btn = document.querySelector("button[onclick='addBus()']");
+    btn.disabled = true;
+    btn.innerText = "Adding...";
+
+    fetch("/api/admin/add-route", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+            bus_name: bus_name,
+            from_city: from_city,
+            to_city: to_city,
+            departure_time: departure_time,
+            price: price
+        })
+    })
+    .then(res => res.json())
+    .then(data => {
+        alert(data.message);
+        if (data.message.includes("success")) {
+            document.getElementById("busName").value = "";
+            document.getElementById("fromCity").value = "";
+            document.getElementById("toCity").value = "";
+            document.getElementById("departureTime").value = "";
+            document.getElementById("price").value = "";
+            loadRoutes();
+        }
+    })
+    .catch(err => {
+        alert("Error adding route. Please try again.");
+        console.error(err);
+    })
+    .finally(() => {
+        btn.disabled = false;
+        btn.innerText = "Add Bus Route";
+    });
+}
+
+// Load routes
+function loadRoutes() {
+    fetch("/api/admin/routes")
+    .then(res => res.json())
+    .then(data => {
+        if (data.message) {
+            document.getElementById("routes-table").innerHTML = "<tr><td colspan='6' style='text-align: center; color: var(--gray); padding: 40px;'>No routes found</td></tr>";
+            return;
+        }
+
+        document.getElementById("total-routes").innerText = data.length;
+
+        let table = "";
+        data.forEach(route => {
+            table += `
+            <tr>
+                <td><strong>#${route.id}</strong></td>
+                <td>${route.bus_name}</td>
+                <td>${route.from_city} ↔ ${route.to_city}</td>
+                <td>${route.departure_time}</td>
+                <td><strong>৳${route.price}</strong></td>
+                <td>
+                    <button onclick="deleteRoute(${route.id})" class="btn btn-danger" style="padding: 6px 12px; font-size: 0.85rem;">Delete</button>
+                </td>
+            </tr>
+            `;
+        });
+
+        document.getElementById("routes-table").innerHTML = table;
+    })
+    .catch(err => {
+        console.error("Error loading routes:", err);
+    });
+}
+
+// Delete route
+function deleteRoute(routeId) {
+    if (!confirm("Are you sure you want to delete this route?")) {
+        return;
+    }
+
+    fetch("/api/admin/delete-route", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ route_id: routeId })
+    })
+    .then(res => res.json())
+    .then(data => {
+        alert(data.message);
+        loadRoutes();
+    })
+    .catch(err => {
+        alert("Error deleting route.");
+        console.error(err);
+    });
+}
+
+// Load bookings
+function loadBookings() {
+    fetch("/api/bookings")
+    .then(res => res.json())
+    .then(data => {
+        if (data.message) {
+            document.getElementById("table").innerHTML = "<tr><td colspan='9' style='text-align: center; color: var(--gray); padding: 40px;'>No bookings found</td></tr>";
+            return;
+        }
+
+        // Update stats
+        const total = data.length;
+        const pending = data.filter(b => b.payment_status === 'Pending').length;
+        const verified = data.filter(b => b.payment_status === 'Verified').length;
+
+        document.getElementById("total-bookings").innerText = total;
+        document.getElementById("pending-bookings").innerText = pending;
+        document.getElementById("verified-bookings").innerText = verified;
+
+        let table = "";
+        data.forEach(b => {
+            let statusClass = "badge-warning";
+            if(b.payment_status === 'Verified'){
+                statusClass = "badge-success";
+            } else if(b.payment_status === 'Cancelled'){
+                statusClass = "badge-danger";
+            }
+
+            let actionBtn = "";
+            if(b.payment_status === 'Pending'){
+                actionBtn = `<button onclick="approve(${b.id})" class="btn btn-secondary" style="padding: 6px 12px; font-size: 0.85rem;">Verify</button>`;
+            } else {
+                actionBtn = `<span style="color: var(--gray);">-</span>`;
+            }
+
+            table += `
+            <tr>
+                <td><strong>#${b.id}</strong></td>
+                <td>${b.user_id}</td>
+                <td>Route #${b.route_id}</td>
+                <td>${b.passenger_name}</td>
+                <td><strong>${b.seat_no}</strong></td>
+                <td>${b.payment_method || 'N/A'}</td>
+                <td>${b.transaction_id || 'N/A'}</td>
+                <td><span class="badge ${statusClass}">${b.payment_status}</span></td>
+                <td>${actionBtn}</td>
+            </tr>
+            `;
+        });
+
+        document.getElementById("table").innerHTML = table;
+    })
+    .catch(err => {
+        console.error("Error loading bookings:", err);
+    });
+}
+
+// Approve booking
+function approve(id){
+    if(!confirm("Are you sure you want to verify this booking?")){
+        return;
+    }
+
+    fetch("/api/bookings/update-status", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+            booking_id: id,
+            status: "Verified"
+        })
+    })
+    .then(res => res.json())
+    .then(data => {
+        alert(data.message);
+        loadBookings();
+    })
+    .catch(err => {
+        alert("Error updating status. Please try again.");
+        console.error(err);
+    });
+}
+
+function logout(){
+    localStorage.removeItem("admin");
+    window.location.href = "/pages/admin-login.html";
+}
+</script>
+
+</body>
+</html>

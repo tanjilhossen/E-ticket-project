@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Search Tickets - E-Ticketing BD</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+<div class="navbar">
+    <h2>E-Ticketing BD</h2>
+    <div id="nav-links">
+        <!-- Nav links will be dynamically loaded based on login status -->
+    </div>
+</div>
+
+<script>
+    // Check if user is logged in and update navbar accordingly
+    const user = localStorage.getItem("user");
+    const navLinks = document.getElementById("nav-links");
+    
+    if (user) {
+        // User is logged in - show dashboard options
+        navLinks.innerHTML = `
+            <a href="/pages/dashboard.html">Dashboard</a>
+            <a href="/pages/my-bookings.html">My Bookings</a>
+            <a href="#" onclick="logout()">Logout</a>
+        `;
+    } else {
+        // User is not logged in - show login/register
+        navLinks.innerHTML = `
+            <a href="/pages/login.html">Login</a>
+            <a href="/pages/register.html">Register</a>
+        `;
+    }
+
+    function logout() {
+        localStorage.removeItem("user");
+        window.location.href = "/pages/home.html";
+    }
+</script>
+
+<div class="container">
+    <h1 class="page-title">🔍 Search Bus Tickets</h1>
+
+    <!-- Search Box -->
+    <div class="search-box">
+        <div class="search-grid">
+            <div class="form-group">
+                <label>From</label>
+                <select id="from">
+                    <option value="">Select City</option>
+                    <option value="Dhaka">Dhaka</option>
+                    <option value="Chittagong">Chittagong</option>
+                    <option value="Sylhet">Sylhet</option>
+                    <option value="Rajshahi">Rajshahi</option>
+                    <option value="Khulna">Khulna</option>
+                    <option value="Barisal">Barisal</option>
+                    <option value="Rangpur">Rangpur</option>
+                    <option value="Cox's Bazar">Cox's Bazar</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>To</label>
+                <select id="to">
+                    <option value="">Select City</option>
+                    <option value="Chittagong">Chittagong</option>
+                    <option value="Dhaka">Dhaka</option>
+                    <option value="Sylhet">Sylhet</option>
+                    <option value="Rajshahi">Rajshahi</option>
+                    <option value="Khulna">Khulna</option>
+                    <option value="Barisal">Barisal</option>
+                    <option value="Rangpur">Rangpur</option>
+                    <option value="Cox's Bazar">Cox's Bazar</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Journey Date</label>
+                <input type="date" id="journeyDate">
+            </div>
+
+            <div class="form-group">
+                <button onclick="search()" class="btn btn-primary" style="width: 100%;">Search Buses</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Results Table -->
+    <div class="card">
+        <h3>🚌 Available Buses</h3>
+        <div class="table-container">
+            <table id="result">
+                <thead>
+                    <tr>
+                        <th>🚌 Bus Name</th>
+                        <th>⏰ Departure Time</th>
+                        <th>💰 Price</th>
+                        <th>🎫 Action</th>
+                    </tr>
+                </thead>
+                <tbody id="results-body">
+                    <tr>
+                        <td colspan="4" style="text-align: center; color: var(--gray); padding: 40px;">
+                            Search for buses to see available options
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Seat Layout Modal -->
+<div id="seatModal" class="seat-modal">
+    <div class="seat-modal-content">
+        <div class="seat-modal-header">
+            <h2>🚌 Select Your Seat</h2>
+            <span class="close-modal" onclick="closeSeatModal()">&times;</span>
+        </div>
+        <div class="bus-layout">
+            <div class="bus-front">Driver</div>
+            <div class="seat-rows" id="seatLayout">
+                <!-- Seat layout will be generated here -->
+            </div>
+            <div class="seat-legend">
+                <div class="legend-item">
+                    <div class="legend-color available"></div>
+                    <span>Available</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color booked"></div>
+                    <span>Booked</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color selected"></div>
+                    <span>Selected</span>
+                </div>
+            </div>
+            <div class="seat-info">
+                <p>Selected Seat: <span class="selected-seat" id="selectedSeatDisplay">None</span></p>
+                <button class="btn btn-primary" style="margin-top: 10px;" onclick="proceedToBooking()">Proceed to Book</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Set date constraints (today to 7 days ahead)
+document.addEventListener("DOMContentLoaded", function() {
+    const dateInput = document.getElementById("journeyDate");
+    const today = new Date();
+    const maxDate = new Date();
+    maxDate.setDate(today.getDate() + 7);
+    
+    // Format dates as YYYY-MM-DD
+    const formatDate = (date) => {
+        return date.toISOString().split('T')[0];
+    };
+    
+    dateInput.min = formatDate(today);
+    dateInput.max = formatDate(maxDate);
+    dateInput.value = formatDate(today);
+});
+
+function search(){
+    const fromCity = document.getElementById("from").value;
+    const toCity = document.getElementById("to").value;
+    const journeyDate = document.getElementById("journeyDate").value;
+
+    if(!fromCity || !toCity || !journeyDate){
+        alert("Please fill in all fields!");
+        return;
+    }
+
+    if(fromCity === toCity){
+        alert("Departure and destination cities cannot be the same!");
+        return;
+    }
+
+    fetch("/api/routes/search", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+            from_city: fromCity,
+            to_city: toCity,
+            journey_date: journeyDate
+        })
+    })
+    .then(res => res.json())
+    .then(data => {
+        if(data.length === 0){
+            document.getElementById("results-body").innerHTML = "<tr><td colspan='4' style='text-align: center; color: var(--gray); padding: 40px;'>No buses found for this route. Please try another route.</td></tr>";
+            return;
+        }
+
+        let tableHTML = "";
+        data.forEach(route => {
+            tableHTML += "<tr><td><strong>" + route.bus_name + "</strong></td><td>" + route.departure_time + "</td><td><strong>৳" + route.price + "</strong></td><td><button class='btn btn-secondary' style='padding: 8px 16px; font-size: 0.9rem; margin-right: 5px;' onclick='viewSeats(" + route.id + ")'>View Seats</button><a href='/pages/booking.html?route=" + route.id + "'><button class='btn btn-primary' style='padding: 8px 16px; font-size: 0.9rem;'>Book Now</button></a></td></tr>";
+        });
+        document.getElementById("results-body").innerHTML = tableHTML;
+    })
+    .catch(err => {
+        alert("Error searching routes. Please try again.");
+        console.error(err);
+    });
+}
+
+// Global variables
+let selectedRouteId = null;
+let selectedSeat = null;
+
+// View Seats function
+function viewSeats(routeId) {
+    selectedRouteId = routeId;
+    selectedSeat = null;
+    document.getElementById("selectedSeatDisplay").innerText = "None";
+    
+    // Fetch seats for this route
+    fetch("/api/seats/route/" + routeId)
+    .then(res => res.json())
+    .then(seats => {
+        renderSeatLayout(seats);
+        document.getElementById("seatModal").style.display = "block";
+    })
+    .catch(err => {
+        console.error(err);
+        alert("Error loading seats");
+    });
+}
+
+// Render seat layout - 2+2 format (A,B on left | C,D on right)
+function renderSeatLayout(seats) {
+    const layout = document.getElementById("seatLayout");
+    layout.innerHTML = "";
+    
+    // 10 rows with 4 seats each: A, B on left | C, D on right
+    for (let rowNum = 1; rowNum <= 10; rowNum++) {
+        const rowDiv = document.createElement("div");
+        rowDiv.className = "seat-row";
+        
+        // Row label (shows row number)
+        const label = document.createElement("div");
+        label.className = "row-label";
+        label.innerText = rowNum;
+        rowDiv.appendChild(label);
+        
+        // Seats container
+        const seatsContainer = document.createElement("div");
+        seatsContainer.className = "seats-container";
+        
+        // Left side: A and B seats
+        const leftPair = document.createElement("div");
+        leftPair.className = "seat-pair";
+        
+        // Seat A
+        const seatA = createSeatElement("A" + rowNum, seats);
+        leftPair.appendChild(seatA);
+        
+        // Seat B
+        const seatB = createSeatElement("B" + rowNum, seats);
+        leftPair.appendChild(seatB);
+        
+        seatsContainer.appendChild(leftPair);
+        
+        // Aisle (gap in middle)
+        const aisle = document.createElement("div");
+        aisle.className = "aisle";
+        seatsContainer.appendChild(aisle);
+        
+        // Right side: C and D seats
+        const rightPair = document.createElement("div");
+        rightPair.className = "seat-pair";
+        
+        // Seat C
+        const seatC = createSeatElement("C" + rowNum, seats);
+        rightPair.appendChild(seatC);
+        
+        // Seat D
+        const seatD = createSeatElement("D" + rowNum, seats);
+        rightPair.appendChild(seatD);
+        
+        seatsContainer.appendChild(rightPair);
+        
+        rowDiv.appendChild(seatsContainer);
+        layout.appendChild(rowDiv);
+    }
+}
+
+// Create seat element
+function createSeatElement(seatNum, seats) {
+    const seatDiv = document.createElement("div");
+    seatDiv.className = "seat";
+    seatDiv.innerText = seatNum;
+    
+    // Find seat status from data
+    const seatData = seats.find(s => s.seat_number === seatNum);
+    
+    if (seatData && seatData.status === "booked") {
+        seatDiv.classList.add("booked");
+        seatDiv.title = "This seat is already booked";
+    } else {
+        seatDiv.classList.add("available");
+        seatDiv.onclick = function() { selectSeat(seatNum); };
+    }
+    
+    return seatDiv;
+}
+
+// Select seat
+function selectSeat(seatNum) {
+    // Remove previous selection
+    const previouslySelected = document.querySelector(".seat.selected");
+    if (previouslySelected) {
+        previouslySelected.classList.remove("selected");
+        previouslySelected.classList.add("available");
+    }
+    
+    // Add selection to clicked seat
+    const seatElement = Array.from(document.querySelectorAll(".seat")).find(s => s.innerText === seatNum);
+    if (seatElement) {
+        seatElement.classList.remove("available");
+        seatElement.classList.add("selected");
+    }
+    
+    selectedSeat = seatNum;
+    document.getElementById("selectedSeatDisplay").innerText = seatNum;
+}
+
+// Close modal
+function closeSeatModal() {
+    document.getElementById("seatModal").style.display = "none";
+}
+
+// Proceed to booking
+function proceedToBooking() {
+    if (!selectedSeat) {
+        alert("Please select a seat first!");
+        return;
+    }
+    
+    // Store selected seat in localStorage
+    localStorage.setItem("selectedSeat", selectedSeat);
+    localStorage.setItem("selectedRouteId", selectedRouteId);
+    
+    // Redirect to booking page
+    window.location.href = "/pages/booking.html?route=" + selectedRouteId + "&seat=" + selectedSeat;
+}
+
+// Close modal when clicking outside
+window.onclick = function(event) {
+    const modal = document.getElementById("seatModal");
+    if (event.target == modal) {
+        closeSeatModal();
+    }
+}
+</script>
+
+</body>
+</html>

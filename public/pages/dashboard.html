@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - E-Ticketing BD</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+<div class="navbar">
+    <h2>E-Ticketing BD</h2>
+    <div>
+        <a href="/pages/home.html">Home</a>
+        <a href="/pages/search.html">Search Tickets</a>
+        <a href="/pages/my-bookings.html">My Bookings</a>
+        <a href="#" onclick="logout()">Logout</a>
+    </div>
+</div>
+
+<div class="container">
+    <!-- Welcome Banner -->
+    <div class="welcome-banner">
+        <h2 id="welcome">Welcome!</h2>
+        <p>Book bus tickets easily across Bangladesh</p>
+        
+        <div class="quick-actions">
+            <a href="/pages/search.html" class="quick-action-btn">
+                🔍 Search Tickets
+            </a>
+            <a href="/pages/my-bookings.html" class="quick-action-btn">
+                🎫 My Bookings
+            </a>
+            <a href="/pages/booking.html" class="quick-action-btn">
+                ➕ New Booking
+            </a>
+        </div>
+    </div>
+
+    <!-- Quick Stats -->
+    <div class="card-grid">
+        <div class="card" style="text-align: center;">
+            <h3 style="font-size: 2rem; color: var(--primary); margin-bottom: 0.5rem;" id="booking-count">0</h3>
+            <p style="color: var(--gray);">Total Bookings</p>
+        </div>
+        <div class="card" style="text-align: center;">
+            <h3 style="font-size: 2rem; color: var(--secondary); margin-bottom: 0.5rem;">✓</h3>
+            <p style="color: var(--gray);">Verified Tickets</p>
+        </div>
+        <div class="card" style="text-align: center;">
+            <h3 style="font-size: 2rem; color: var(--warning); margin-bottom: 0.5rem;">24/7</h3>
+            <p style="color: var(--gray);">Support Available</p>
+        </div>
+    </div>
+
+    <!-- How to Book -->
+    <div class="card mt-2">
+        <h3>📖 How to Book Your Ticket</h3>
+        <ol style="padding-left: 20px; line-height: 2;">
+            <li>Search for your desired bus route using the search option</li>
+            <li>Select your preferred bus and click "Book Now"</li>
+            <li>Fill in passenger details and select payment method</li>
+            <li>Make payment via bKash/Nagad/Rocket and enter transaction ID</li>
+            <li>Receive your e-ticket instantly via the system</li>
+        </ol>
+    </div>
+
+    <!-- Recent Activity -->
+    <div class="card mt-2">
+        <h3>📋 Recent Bookings</h3>
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Route</th>
+                        <th>Seat</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody id="recent-bookings">
+                    <tr>
+                        <td colspan="5" style="text-align: center; color: var(--gray);">
+                            No recent bookings found
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        <div style="text-align: center; margin-top: 1rem;">
+            <a href="/pages/my-bookings.html">
+                <button class="btn btn-primary">View All Bookings</button>
+            </a>
+        </div>
+    </div>
+</div>
+
+<script>
+const user = JSON.parse(localStorage.getItem("user"));
+
+if(!user){
+    window.location.href = "login.html";
+}
+
+document.getElementById("welcome").innerText = "Welcome, " + user.name + "!";
+
+// Load recent bookings
+if(user && user.id){
+    fetch("/api/bookings/user/" + user.id)
+    .then(res => res.json())
+    .then(data => {
+        document.getElementById("booking-count").innerText = data.length;
+        
+        if(data.length > 0){
+            const recentData = data.slice(0, 3); // Show only 3 recent
+            let tableHTML = "";
+            recentData.forEach(b => {
+                const statusClass = b.payment_status === 'Verified' ? 'badge-success' : 
+                                   b.payment_status === 'Pending' ? 'badge-warning' : 'badge-danger';
+                tableHTML += `
+                <tr>
+                    <td>#${b.id}</td>
+                    <td>Route #${b.route_id}</td>
+                    <td>${b.seat_no}</td>
+                    <td><span class="badge ${statusClass}">${b.payment_status}</span></td>
+                    <td>
+                        <a href="/pages/ticket.html?id=${b.id}">
+                            <button style="padding: 6px 12px; font-size: 0.85rem;">View</button>
+                        </a>
+                    </td>
+                </tr>`;
+            });
+            document.getElementById("recent-bookings").innerHTML = tableHTML;
+        }
+    })
+    .catch(err => {
+        console.error("Error loading bookings:", err);
+    });
+}
+
+function logout(){
+    localStorage.removeItem("user");
+    window.location.href = "login.html";
+}
+</script>
+
+</body>
+</html>

@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>E-Ticketing BD - Book Bus Tickets Online</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+<div class="navbar">
+    <h2>E-Ticketing BD</h2>
+    <div id="nav-links">
+        <!-- Nav links will be dynamically loaded based on login status -->
+    </div>
+</div>
+
+<script>
+    // Check if user is logged in and update navbar accordingly
+    const user = localStorage.getItem("user");
+    const navLinks = document.getElementById("nav-links");
+    
+    if (user) {
+        // User is logged in - show dashboard options
+        navLinks.innerHTML = `
+            <a href="/pages/dashboard.html">Dashboard</a>
+            <a href="/pages/my-bookings.html">My Bookings</a>
+            <a href="#" onclick="logout()">Logout</a>
+        `;
+    } else {
+        // User is not logged in - show login/register
+        navLinks.innerHTML = `
+            <a href="/pages/login.html">Login</a>
+            <a href="/pages/register.html">Register</a>
+        `;
+    }
+
+    function logout() {
+        localStorage.removeItem("user");
+        window.location.href = "/pages/home.html";
+    }
+</script>
+
+<div class="container">
+    <!-- Hero Section -->
+    <div class="hero">
+        <h1>Book Bus Tickets Across Bangladesh</h1>
+        <p>Fast • Secure • Easy Booking</p>
+        <a href="/pages/search.html">
+            <button class="btn">Search Tickets Now</button>
+        </a>
+    </div>
+
+    <!-- Features Cards -->
+    <div class="card-grid">
+        <div class="card">
+            <h3>🚀 Fast Booking</h3>
+            <p>Book your bus tickets in just a few clicks. Instant confirmation and e-ticket delivery.</p>
+        </div>
+
+        <div class="card">
+            <h3>💳 Multiple Payment</h3>
+            <p>Pay securely via bKash, Nagad, Rocket, or credit/debit cards. Your payment is safe with us.</p>
+        </div>
+
+        <div class="card">
+            <h3>🚌 500+ Routes</h3>
+            <p>Access over 500+ bus routes across Bangladesh. Connect to major cities and towns.</p>
+        </div>
+
+        <div class="card">
+            <h3>✅ Verified Tickets</h3>
+            <p>All tickets are admin-verified. Guaranteed seat confirmation with valid proof.</p>
+        </div>
+    </div>
+
+    <!-- Why Choose Us Section -->
+    <div class="card mt-2">
+        <h3>🌟 Why Choose E-Ticketing BD?</h3>
+        <ul style="list-style: none; padding: 0;">
+            <li style="padding: 10px 0; border-bottom: 1px solid #f3f4f6;">
+                <strong>✓</strong> Real-time seat availability
+            </li>
+            <li style="padding: 10px 0; border-bottom: 1px solid #f3f4f6;">
+                <strong>✓</strong> 24/7 customer support
+            </li>
+            <li style="padding: 10px 0; border-bottom: 1px solid #f3f4f6;">
+                <strong>✓</strong> Best price guarantee
+            </li>
+            <li style="padding: 10px 0;">
+                <strong>✓</strong> Easy cancellation & refund
+            </li>
+        </ul>
+    </div>
+
+    <!-- Popular Routes -->
+    <div class="card mt-2">
+        <h3>🔥 Popular Routes</h3>
+        <div class="card-grid">
+            <div style="text-align: center; padding: 1rem; background: #f9fafb; border-radius: 12px;">
+                <h4 style="color: var(--primary);">Dhaka ↔ Chittagong</h4>
+                <p style="color: var(--gray);">From ৳800</p>
+            </div>
+            <div style="text-align: center; padding: 1rem; background: #f9fafb; border-radius: 12px;">
+                <h4 style="color: var(--primary);">Dhaka ↔ Sylhet</h4>
+                <p style="color: var(--gray);">From ৳600</p>
+            </div>
+            <div style="text-align: center; padding: 1rem; background: #f9fafb; border-radius: 12px;">
+                <h4 style="color: var(--primary);">Dhaka ↔ Cox's Bazar</h4>
+                <p style="color: var(--gray);">From ৳1200</p>
+            </div>
+        </div>
+        <div class="text-center mt-1">
+            <a href="/pages/search.html">
+                <button class="btn btn-primary">Book Now</button>
+            </a>
+        </div>
+    </div>
+</div>
+
+</body>
+</html>

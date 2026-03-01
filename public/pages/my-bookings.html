@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Bookings - E-Ticketing BD</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+<div class="navbar">
+    <h2>E-Ticketing BD</h2>
+    <div>
+        <a href="/pages/dashboard.html">Dashboard</a>
+        <a href="/pages/search.html">Search Tickets</a>
+        <a href="#" onclick="logout()">Logout</a>
+    </div>
+</div>
+
+<div class="container">
+    <h1 class="page-title">🎫 My Bookings</h1>
+
+    <!-- Book New Ticket -->
+    <div class="card" style="margin-bottom: 2rem;">
+        <a href="/pages/search.html">
+            <button class="btn btn-primary">➕ Book New Ticket</button>
+        </a>
+    </div>
+
+    <!-- Bookings Table -->
+    <div class="card">
+        <h3>Your Ticket History</h3>
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>🎫 Booking ID</th>
+                        <th>🚌 Route</th>
+                        <th>👤 Passenger</th>
+                        <th>💺 Seat</th>
+                        <th>💳 Payment</th>
+                        <th>📊 Status</th>
+                        <th>⚡ Action</th>
+                    </tr>
+                </thead>
+                <tbody id="table">
+                    <tr>
+                        <td colspan="7" style="text-align: center; color: var(--gray); padding: 40px;">
+                            Loading your bookings...
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+const user = JSON.parse(localStorage.getItem("user"));
+
+if(!user){
+    window.location.href = "login.html";
+}
+
+// Load user bookings
+fetch("/api/bookings/user/" + user.id)
+.then(res => res.json())
+.then(data => {
+    if(data.length === 0){
+        document.getElementById("table").innerHTML = `
+            <tr>
+                <td colspan="7" style="text-align: center; color: var(--gray); padding: 40px;">
+                    <p style="font-size: 1.1rem; margin-bottom: 1rem;">No bookings found</p>
+                    <a href="/pages/search.html">
+                        <button class="btn btn-primary">Search Tickets</button>
+                    </a>
+                </td>
+            </tr>
+        `;
+        return;
+    }
+
+    let table = "";
+    data.forEach(b => {
+        // Determine status badge class
+        let statusClass = "badge-warning";
+        let statusText = b.payment_status;
+        
+        if(b.payment_status === 'Verified' || b.payment_status === 'Confirmed'){
+            statusClass = "badge-success";
+        } else if(b.payment_status === 'Pending'){
+            statusClass = "badge-warning";
+        } else if(b.payment_status === 'Cancelled'){
+            statusClass = "badge-danger";
+        }
+
+        table += `
+        <tr>
+            <td><strong>#${b.id}</strong></td>
+            <td>Route #${b.route_id}</td>
+            <td>${b.passenger_name}</td>
+            <td><strong>${b.seat_no}</strong></td>
+            <td>${b.payment_method}</td>
+            <td><span class="badge ${statusClass}">${statusText}</span></td>
+            <td>
+                <a href="/pages/ticket.html?id=${b.id}">
+                    <button style="padding: 8px 16px; font-size: 0.9rem;">View Ticket</button>
+                </a>
+            </td>
+        </tr>
+        `;
+    });
+
+    document.getElementById("table").innerHTML = table;
+})
+.catch(err => {
+    console.error("Error loading bookings:", err);
+    document.getElementById("table").innerHTML = `
+        <tr>
+            <td colspan="7" style="text-align: center; color: var(--danger); padding: 40px;">
+                Error loading bookings. Please try again later.
+            </td>
+        </tr>
+    `;
+});
+
+function viewTicket(id){
+    window.location.href = "ticket.html?id=" + id;
+}
+
+function logout(){
+    localStorage.removeItem("user");
+    window.location.href = "login.html";
+}
+</script>
+
+</body>
+</html>

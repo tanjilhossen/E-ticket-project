@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Book Ticket - E-Ticketing BD</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+<div class="navbar">
+    <h2>E-Ticketing BD</h2>
+    <div>
+        <a href="/pages/dashboard.html">Dashboard</a>
+        <a href="/pages/my-bookings.html">My Bookings</a>
+        <a href="#" onclick="logout()">Logout</a>
+    </div>
+</div>
+
+<div class="container">
+    <h1 class="page-title">🎫 Book Your Ticket</h1>
+
+    <div class="card form-card" style="max-width: 600px; margin: 0 auto;">
+        <h3 class="form-title">Passenger Details</h3>
+        
+        <div class="form-group">
+            <label>Passenger Name</label>
+            <input type="text" id="name" placeholder="Enter your full name">
+        </div>
+
+        <div class="form-group">
+            <label>Select Seat Number</label>
+            <select id="seat">
+                <option value="">Select a seat</option>
+            </select>
+            <p style="margin-top: 5px; font-size: 0.85rem; color: var(--gray);">
+                💡 Tip: Click "View Seats" on search page to see available seats
+            </p>
+        </div>
+
+        <div class="form-group">
+            <label>Route ID</label>
+            <input type="text" id="route" placeholder="Enter route ID" readonly>
+        </div>
+
+        <div class="form-group">
+            <label>Payment Method</label>
+            <select id="method" onchange="showPaymentNumber()">
+                <option value="">Select Payment Method</option>
+                <option value="bKash">bKash</option>
+                <option value="Nagad">Nagad</option>
+                <option value="Rocket">Rocket</option>
+                <option value="Card">Credit/Debit Card</option>
+            </select>
+        </div>
+
+        <!-- Payment Number Display -->
+        <div id="paymentNumberBox" class="form-group" style="display: none;">
+            <div style="background: #dbeafe; padding: 15px; border-radius: 10px; text-align: center;">
+                <p style="margin: 0; color: #1e40af; font-weight: 600;">
+                    Send money to this number: 
+                    <span id="paymentNumber" style="font-size: 1.3rem; color: #1d4ed8;"></span>
+                </p>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label>Transaction ID</label>
+            <input type="text" id="trx" placeholder="Enter your transaction ID">
+        </div>
+
+        <div style="text-align: center; margin-top: 2rem;">
+            <button onclick="book()" class="btn btn-primary" style="width: 100%;">Confirm Booking</button>
+        </div>
+
+        <div style="text-align: center; margin-top: 1rem;">
+            <p style="color: var(--gray); font-size: 0.9rem;">
+                After payment, keep your transaction ID safe for verification
+            </p>
+        </div>
+    </div>
+</div>
+
+<script>
+const user = JSON.parse(localStorage.getItem("user"));
+
+if(!user){
+    window.location.href = "login.html";
+}
+
+// Get route ID from URL if available
+const params = new URLSearchParams(window.location.search);
+const routeId = params.get("route");
+const preSelectedSeat = params.get("seat");
+
+if(routeId){
+    document.getElementById("route").value = routeId;
+    loadAvailableSeats(routeId);
+}
+
+// Pre-fill passenger name from user data
+if(user && user.name){
+    document.getElementById("name").value = user.name;
+}
+
+// Payment numbers
+const paymentNumbers = {
+    "bKash": "01709965945",
+    "Nagad": "01709965945",
+    "Rocket": "01893558863",
+    "Card": "N/A"
+};
+
+// Show payment number based on selected method
+function showPaymentNumber() {
+    const method = document.getElementById("method").value;
+    const paymentBox = document.getElementById("paymentNumberBox");
+    const paymentNum = document.getElementById("paymentNumber");
+    
+    if (method && paymentNumbers[method]) {
+        paymentBox.style.display = "block";
+        if (method === "Card") {
+            paymentNum.innerHTML = "Pay via Stripe link (contact support)";
+            paymentNum.style.fontSize = "1rem";
+        } else {
+            paymentNum.innerHTML = paymentNumbers[method];
+            paymentNum.style.fontSize = "1.3rem";
+        }
+    } else {
+        paymentBox.style.display = "none";
+    }
+}
+
+// Load available seats for the route
+function loadAvailableSeats(routeId) {
+    fetch("/api/seats/available/" + routeId)
+    .then(res => res.json())
+    .then(seats => {
+        const seatSelect = document.getElementById("seat");
+        seatSelect.innerHTML = "<option value=''>Select a seat</option>";
+        
+        if (seats.length === 0) {
+            seatSelect.innerHTML = "<option value=''>No seats available</option>";
+            return;
+        }
+        
+        seats.forEach(seat => {
+            const option = document.createElement("option");
+            option.value = seat.seat_number;
+            option.textContent = "Seat " + seat.seat_number;
+            seatSelect.appendChild(option);
+        });
+        
+        // If seat was pre-selected from search page
+        if (preSelectedSeat) {
+            seatSelect.value = preSelectedSeat;
+        }
+    })
+    .catch(err => {
+        console.error("Error loading seats:", err);
+    });
+}
+
+function book(){
+    const name = document.getElementById("name").value;
+    const seat = document.getElementById("seat").value;
+    const route = document.getElementById("route").value;
+    const method = document.getElementById("method").value;
+    const trx = document.getElementById("trx").value;
+
+    if(!name || !seat || !route || !method || !trx){
+        alert("Please fill in all fields!");
+        return;
+    }
+
+    fetch("/api/bookings/create", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+            user_id: user.id,
+            route_id: route,
+            passenger_name: name,
+            seat_no: seat,
+            payment_method: method,
+            transaction_id: trx
+        })
+    })
+    .then(res => res.json())
+    .then(data => {
+        alert(data.message);
+        if(data.message === "Booking & Payment submitted. Waiting for admin approval."){
+            window.location.href = "my-bookings.html";
+        }
+    })
+    .catch(err => {
+        alert("Error creating booking. Please try again.");
+        console.error(err);
+    });
+}
+
+function logout(){
+    localStorage.removeItem("user");
+    window.location.href = "login.html";
+}
+</script>
+
+</body>
+</html>
